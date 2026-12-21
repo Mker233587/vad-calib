@@ -35,6 +35,5 @@ android {
 }
 
 dependencies {
-    implementation files('libs/android-vad-webrtc.aar')
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.21'
+    implementation 'com.github.gkonovalov.android-vad:webrtc:2.0.10'
 }
