@@ -1,0 +1,60 @@
+name: Build VAD Calib APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+
+      - name: Download VAD AAR
+        run: |
+          mkdir -p app/libs
+          curl -L -o app/libs/android-vad-webrtc.aar \
+            https://github.com/Mker233587/memory-ai-app/releases/download/aikit-sdk/android-vad-webrtc.aar
+
+      - name: Inject DEBUG_TOKEN
+        run: |
+          sed -i "s|__DEBUG_TOKEN__|${{ secrets.DEBUG_TOKEN }}|g" \
+            app/src/main/java/dev/memoryai/vadcalib/CalibConfig.java
+
+      - name: Setup Gradle wrapper
+        run: |
+          gradle wrapper --gradle-version 8.7 || true
+          chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vad-calib-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK to Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: VAD Calib ${{ github.run_number }}
+          files: app/build/outputs/apk/debug/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
