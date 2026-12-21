@@ -51,15 +51,13 @@ jobs:
           sed -i "s|__DEBUG_TOKEN__|${{ secrets.DEBUG_TOKEN }}|g" "$CFG"
           grep -n 'DEBUG_TOKEN' "$CFG"
 
-      - name: Setup Gradle wrapper
-        run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.2.1 || true
-          fi
-          chmod +x gradlew
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2.1'
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
